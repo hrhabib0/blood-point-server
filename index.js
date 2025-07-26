@@ -54,6 +54,29 @@ async function run() {
             }
         });
 
+
+        // search donors api
+        // GET /donors/search
+        app.get('/donors/search', async (req, res) => {
+            try {
+                const { bloodGroup, district, upazila } = req.query;
+
+                const query = {role: 'donor'};
+
+                if (bloodGroup) query.bloodGroup = bloodGroup;
+                if (district) query.districtId = district;
+                if (upazila) query.upazila = upazila;
+                console.log(query)
+
+                const donors = await usersCollection.find(query).toArray();
+                res.send(donors);
+            } catch (error) {
+                console.error(error);
+                res.status(500).send({ message: 'Server error' });
+            }
+        });
+
+
         // Send a ping to confirm a successful connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. You successfully connected to MongoDB!");
