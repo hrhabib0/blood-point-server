@@ -32,12 +32,10 @@ async function run() {
 
 
 
-
         // ✅ POST API to add user
         app.post('/users', async (req, res) => {
             try {
                 const userData = req.body;
-                console.log('Received user data:', userData);
 
                 const result = await usersCollection.insertOne(userData);
                 res.status(201).send({
@@ -54,19 +52,46 @@ async function run() {
             }
         });
 
+        // ✅ GET API to get a user by email
+        app.get('/users', async (req, res) => {
+            try {
+                const email = req.query.email;
+                if (!email) {
+                    return res.status(400).send({
+                        success: false,
+                        message: 'Email query parameter is required',
+                    });
+                }
+                const user = await usersCollection.findOne({ email });
+                if (!user) {
+                    return res.status(404).send({
+                        success: false,
+                        message: 'User not found',
+                    });
+                }
+                res.send({
+                    success: true,
+                    data: user,
+                });
+            } catch (error) {
+                console.error('Error getting user:', error);
+                res.status(500).send({
+                    success: false,
+                    message: 'Failed to fetch user',
+                });
+            }
+        });
+
 
         // search donors api
         // GET /donors/search
         app.get('/donors/search', async (req, res) => {
             try {
                 const { bloodGroup, district, upazila } = req.query;
-
-                const query = {role: 'donor'};
-
+                const query = { role: 'donor' };
                 if (bloodGroup) query.bloodGroup = bloodGroup;
                 if (district) query.districtId = district;
                 if (upazila) query.upazila = upazila;
-                console.log(query)
 
                 const donors = await usersCollection.find(query).toArray();
                 res.send(donors);
