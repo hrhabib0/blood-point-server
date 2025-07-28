@@ -160,6 +160,34 @@ async function run() {
             }
         });
 
+        // get donation request data
+        app.get('/donation-requests', async (req, res) => {
+            try {
+                const { requesterEmail, limit, sortBy = 'createdAt', sortOrder = 'desc' } = req.query;
+
+                const query = {};
+                if (requesterEmail) {
+                    query.requesterEmail = requesterEmail;
+                }
+
+                const sortOption = {};
+                sortOption[sortBy] = sortOrder === 'asc' ? 1 : -1;
+
+                let cursor = donationRequestsCollection.find(query).sort(sortOption);
+
+                if (limit) {
+                    cursor = cursor.limit(parseInt(limit));
+                }
+
+                const results = await cursor.toArray();
+                res.send(results);
+            } catch (err) {
+                console.error('Error fetching donation requests:', err);
+                res.status(500).send({ message: 'Internal Server Error' });
+            }
+        });
+
+
 
         // search donors api
         // GET /donors/search
@@ -188,7 +216,6 @@ async function run() {
             if (!email) {
                 return res.status(400).send({ message: 'Email is required' });
             }
-
             try {
                 const user = await usersCollection.findOne({ email });
 
