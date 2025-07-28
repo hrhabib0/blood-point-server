@@ -29,6 +29,7 @@ async function run() {
         // collections
         const db = client.db('bloodPoint');
         const usersCollection = db.collection('users');
+        const donationRequestsCollection = db.collection('donationRequests');
 
 
 
@@ -86,7 +87,7 @@ async function run() {
         app.put('/users', async (req, res) => {
             try {
                 const email = req.query.email;
-               const updatedData = req.body;
+                const updatedData = req.body;
 
                 if (!email) {
                     return res.status(400).send({
@@ -98,7 +99,6 @@ async function run() {
                 if ('_id' in updatedData) {
                     delete updatedData._id;
                 }
-                console.log('id delete  data', updatedData)
 
                 const filter = { email };
                 const updateDoc = {
@@ -114,7 +114,7 @@ async function run() {
                     });
                 }
                 res.send(result)
-                
+
             } catch (error) {
                 console.error('Error updating user:', error);
                 res.status(500).send({
@@ -124,6 +124,41 @@ async function run() {
             }
         });
 
+
+
+        // Donation Request related api
+
+        // ✅ POST API to submit a donation request
+        app.post('/donation-requests', async (req, res) => {
+            try {
+                const requestData = req.body;
+                // Optional: set default values like createdAt or status
+                requestData.createdAt = new Date(); // server-side timestamp
+                requestData.status = 'pending';
+
+                const result = await donationRequestsCollection.insertOne(requestData);
+
+                if (result.insertedId) {
+                    res.status(201).send({
+                        success: true,
+                        message: 'Donation request submitted successfully',
+                        insertedId: result.insertedId,
+                    });
+                } else {
+                    res.status(400).send({
+                        success: false,
+                        message: 'Failed to submit donation request',
+                    });
+                }
+
+            } catch (error) {
+                console.error('Error creating donation request:', error);
+                res.status(500).send({
+                    success: false,
+                    message: 'Server error while submitting request',
+                });
+            }
+        });
 
 
         // search donors api
