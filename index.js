@@ -1,7 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -160,7 +160,7 @@ async function run() {
             }
         });
 
-        // get donation request data
+        // get donation requests data
         app.get('/donation-requests', async (req, res) => {
             try {
                 const { requesterEmail, limit, sortBy = 'createdAt', sortOrder = 'desc' } = req.query;
@@ -184,6 +184,28 @@ async function run() {
             } catch (err) {
                 console.error('Error fetching donation requests:', err);
                 res.status(500).send({ message: 'Internal Server Error' });
+            }
+        });
+
+        // delete donation request
+        // const { ObjectId } = require('mongodb');
+
+        app.delete('/donation-requests/:id', async (req, res) => {
+            try {
+                const id = req.params.id;
+                console.log(id)
+                const query = { _id: new ObjectId(id) }
+                const result = await donationRequestsCollection.deleteOne(query);
+
+                if (result.deletedCount === 0) {
+                    return res.status(404).json({ message: 'Donation request not found' });
+                }
+
+                // res.send({ deletedCount: result.deletedCount });
+                res.send(result)
+            } catch (error) {
+                console.error('Error deleting donation request:', error);
+                res.status(500).json({ message: 'Internal server error' });
             }
         });
 
