@@ -180,6 +180,30 @@ async function run() {
         });
 
 
+        // role based route
+        // get user's role
+        app.get('/users/role/:email', async (req, res) => {
+            const email = req.params.email;
+
+            if (!email) {
+                return res.status(400).send({ message: 'Email is required' });
+            }
+
+            try {
+                const user = await usersCollection.findOne({ email });
+
+                if (!user) {
+                    return res.status(404).send({ message: 'User not found' });
+                }
+
+                res.send({ role: user.role || 'donor' }); // Default role fallback
+            } catch (error) {
+                console.error('Error fetching user role:', error);
+                res.status(500).send({ message: 'Server error' });
+            }
+        });
+
+
         // Send a ping to confirm a successful connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. You successfully connected to MongoDB!");
