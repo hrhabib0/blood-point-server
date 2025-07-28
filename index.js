@@ -82,6 +82,49 @@ async function run() {
             }
         });
 
+        // ✅ PUT API to update user data by email
+        app.put('/users', async (req, res) => {
+            try {
+                const email = req.query.email;
+               const updatedData = req.body;
+
+                if (!email) {
+                    return res.status(400).send({
+                        success: false,
+                        message: 'Email query parameter is required',
+                    });
+                }
+                // Remove _id before updating
+                if ('_id' in updatedData) {
+                    delete updatedData._id;
+                }
+                console.log('id delete  data', updatedData)
+
+                const filter = { email };
+                const updateDoc = {
+                    $set: updatedData,
+                };
+
+                const result = await usersCollection.updateOne(filter, updateDoc);
+
+                if (result.matchedCount === 0) {
+                    return res.status(404).send({
+                        success: false,
+                        message: 'User not found',
+                    });
+                }
+                res.send(result)
+                
+            } catch (error) {
+                console.error('Error updating user:', error);
+                res.status(500).send({
+                    success: false,
+                    message: 'Failed to update user',
+                });
+            }
+        });
+
+
 
         // search donors api
         // GET /donors/search
