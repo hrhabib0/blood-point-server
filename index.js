@@ -187,6 +187,26 @@ async function run() {
             }
         });
 
+        // GET single donation request by ID
+        app.get('/donation-requests/:id', async (req, res) => {
+            try {
+                const id = req.params.id;
+                const query = { _id: new ObjectId(id) };
+
+                const result = await donationRequestsCollection.findOne(query);
+
+                if (!result) {
+                    return res.status(404).send({ success: false, message: 'Donation request not found' });
+                }
+
+                res.send({ success: true, data: result });
+            } catch (error) {
+                console.error('Error fetching donation request by ID:', error);
+                res.status(500).send({ success: false, message: 'Internal server error' });
+            }
+        });
+
+
         // delete donation request
         // const { ObjectId } = require('mongodb');
 
@@ -208,6 +228,40 @@ async function run() {
                 res.status(500).json({ message: 'Internal server error' });
             }
         });
+
+        // update donation status and add donor info
+        // PATCH /donation-requests/status/:id
+        app.patch("/donation-requests/status/:id", async (req, res) => {
+            try {
+                const { id } = req.params;
+                const { status, donorInfo } = req.body;
+                const updateFields = {
+                    status: status,
+                };
+
+                // Only add donor fields if donorInfo is provided
+                if (donorInfo) {
+                    if (donorInfo.name) updateFields.donorName = donorInfo.name;
+                    if (donorInfo.email) updateFields.donorEmail = donorInfo.email;
+                    if (donorInfo.donorPhone) updateFields.donorPhone = donorInfo.donorPhone;
+                }
+
+                const result = await donationRequestsCollection.updateOne(
+                    { _id: new ObjectId(id) },
+                    { $set: updateFields }
+                );
+
+                if (result.modifiedCount > 0) {
+                    res.send({ success: true, message: "Donation status updated successfully.",result });
+                } else {
+                    res.status(404).send({ success: false, message: "Donation request not found or already updated." });
+                }
+            } catch (error) {
+                console.error("Error updating donation status:", error);
+                res.status(500).send({ success: false, message: "Failed to update donation status." });
+            }
+        });
+
 
 
 
