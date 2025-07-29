@@ -169,9 +169,7 @@ async function run() {
                     query.status = status; // Filter by status (e.g. 'draft' or 'published')
                 }
 
-                console.log('blogs', query)
                 const blogs = await blogsCollection.find(query).toArray();
-                console.log('blogs', blogs)
 
                 res.send(blogs);
             } catch (error) {
@@ -197,6 +195,30 @@ async function run() {
                 res.status(500).send({ success: false, message: "Internal server error" });
             }
         });
+
+        // publish or unpublish blogs
+        // Route: PATCH /content/blogs/:id/status
+        app.patch("/content/blogs/:id/status", async (req, res) => {
+            const { id } = req.params;
+            const { status } = req.body;
+
+            try {
+                const result = await blogsCollection.updateOne(
+                    { _id: new ObjectId(id) },
+                    { $set: { status } }
+                );
+
+                if (result.modifiedCount > 0) {
+                    res.send({ success: true, message: "Status updated successfully" });
+                } else {
+                    res.status(404).json({ success: false, message: "Blog not found or already in desired status" });
+                }
+            } catch (err) {
+                console.error("Error updating blog status:", err);
+                res.status(500).json({ success: false, message: "Internal Server Error" });
+            }
+        });
+
 
 
 
