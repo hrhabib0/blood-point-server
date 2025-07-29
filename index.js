@@ -163,11 +163,11 @@ async function run() {
         // get donation requests data
         app.get('/donation-requests', async (req, res) => {
             try {
-                const { requesterEmail, limit, sortBy = 'createdAt', sortOrder = 'desc' } = req.query;
-
+                const { email, limit, sortBy = 'createdAt', sortOrder = 'desc' } = req.query;
+                console.log('req query', req.query.email)
                 const query = {};
-                if (requesterEmail) {
-                    query.requesterEmail = requesterEmail;
+                if (email) {
+                    query.requesterEmail = email;
                 }
 
                 const sortOption = {};
@@ -191,6 +191,9 @@ async function run() {
         app.get('/donation-requests/:id', async (req, res) => {
             try {
                 const id = req.params.id;
+                if (!ObjectId.isValid(id)) {
+                    return res.status(400).json({ message: "Invalid donation request ID" });
+                }
                 const query = { _id: new ObjectId(id) };
 
                 const result = await donationRequestsCollection.findOne(query);
@@ -252,7 +255,7 @@ async function run() {
                 );
 
                 if (result.modifiedCount > 0) {
-                    res.send({ success: true, message: "Donation status updated successfully.",result });
+                    res.send({ success: true, message: "Donation status updated successfully.", result });
                 } else {
                     res.status(404).send({ success: false, message: "Donation request not found or already updated." });
                 }
@@ -305,6 +308,30 @@ async function run() {
                 res.status(500).send({ message: 'Server error' });
             }
         });
+
+        // data count api for admin dashborad
+        // Count all donors
+        app.get('/users/count/donor', async (req, res) => {
+            try {
+                const count = await usersCollection.countDocuments({ role: "donor" });
+                res.send({ count });
+            } catch (err) {
+                console.error("Error counting donors:", err);
+                res.status(500).send({ message: "Internal server error" });
+            }
+        });
+
+        // GET total count of donation requests
+        app.get("/count-donation-requests", async (req, res) => {
+            try {
+                const count = await donationRequestsCollection.countDocuments(); // Or estimatedDocumentCount()
+                res.send({ count }); // ✅ Send count inside an object
+            } catch (err) {
+                console.error("Error fetching donation request count:", err);
+                res.status(500).send({ message: "Internal server error" });
+            }
+        });
+
 
 
         // Send a ping to confirm a successful connection
