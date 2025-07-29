@@ -30,6 +30,7 @@ async function run() {
         const db = client.db('bloodPoint');
         const usersCollection = db.collection('users');
         const donationRequestsCollection = db.collection('donationRequests');
+        const blogsCollection = db.collection("blogs");
 
 
 
@@ -123,6 +124,31 @@ async function run() {
                 });
             }
         });
+
+
+        // Blogs related api
+        // get blogs api
+        app.get('/content/blogs', async (req, res) => {
+            try {
+                const { status } = req.query;
+                console.log('status', status)
+
+                const query = {};
+                if (status && status !== 'all') {
+                    query.status = status; // Filter by status (e.g. 'draft' or 'published')
+                }
+
+                console.log('blogs', query)
+                const blogs = await blogsCollection.find(query).toArray();
+                console.log('blogs', blogs)
+
+                res.send(blogs);
+            } catch (error) {
+                console.error('Error fetching blogs:', error);
+                res.status(500).send({ message: 'Internal Server Error' });
+            }
+        });
+
 
 
 
@@ -320,7 +346,7 @@ async function run() {
                         message: 'Role is required',
                     });
                 }
-                
+
                 const result = await usersCollection.updateOne(
                     { _id: new ObjectId(id) },
                     { $set: { role } }
