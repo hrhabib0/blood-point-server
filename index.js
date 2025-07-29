@@ -308,6 +308,44 @@ async function run() {
                 res.status(500).send({ message: 'Server error' });
             }
         });
+        // update user's role api
+        app.patch('/users/:id/role', async (req, res) => {
+            try {
+                const id = req.params.id;
+                const { role } = req.body;
+
+                if (!role) {
+                    return res.status(400).send({
+                        success: false,
+                        message: 'Role is required',
+                    });
+                }
+                
+                const result = await usersCollection.updateOne(
+                    { _id: new ObjectId(id) },
+                    { $set: { role } }
+                );
+
+                if (result.modifiedCount === 0) {
+                    return res.status(404).send({
+                        success: false,
+                        message: 'User not found or role already set',
+                    });
+                }
+
+                res.send({
+                    success: true,
+                    message: 'User role updated successfully',
+                });
+            } catch (error) {
+                console.error('Error updating user role:', error);
+                res.status(500).send({
+                    success: false,
+                    message: 'Failed to update user role',
+                });
+            }
+        });
+
 
 
         // get all users and also filter by status
@@ -354,6 +392,45 @@ async function run() {
                 res.status(500).send({ message: "Internal server error" });
             }
         });
+
+        // update user's status
+        app.patch('/users/:id/status', async (req, res) => {
+            try {
+                const userId = req.params.id;
+                const { status } = req.body;
+
+                if (!status || (status !== 'active' && status !== 'blocked')) {
+                    return res.status(400).send({
+                        success: false,
+                        message: 'Valid status ("active" or "blocked") is required',
+                    });
+                }
+
+                const result = await usersCollection.updateOne(
+                    { _id: new ObjectId(userId) },
+                    { $set: { status } }
+                );
+
+                if (result.modifiedCount === 0) {
+                    return res.status(404).send({
+                        success: false,
+                        message: 'User not found or status not changed',
+                    });
+                }
+
+                res.send({
+                    success: true,
+                    message: `User status updated to ${status}`,
+                });
+            } catch (error) {
+                console.error('Error updating user status:', error);
+                res.status(500).send({
+                    success: false,
+                    message: 'Internal server error',
+                });
+            }
+        });
+
 
         // GET total count of donation requests
         app.get("/count-donation-requests", async (req, res) => {
