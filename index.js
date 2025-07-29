@@ -201,6 +201,45 @@ async function run() {
             }
         });
 
+        app.get('/content/published-blogs', async (req, res) => {
+            try {
+                const { status } = req.query;
+
+                if (!status) {
+                    return res.status(400).json({ error: "status is required" });
+                }
+
+                const blogs = await blogsCollection.find({ status }).toArray();
+                res.send(blogs);
+            } catch (error) {
+                console.error('Error fetching blogs:', error);
+                res.status(500).send({ message: 'Internal Server Error' });
+            }
+        });
+
+        // get single blogs
+        app.get('/content/blogs/:id', async (req, res) => {
+            try {
+                const blogId = req.params.id;
+
+                if (!ObjectId.isValid(blogId)) {
+                    return res.status(400).json({ message: 'Invalid blog ID' });
+                }
+
+                const blog = await blogsCollection.findOne({ _id: new ObjectId(blogId) });
+
+                if (!blog) {
+                    return res.status(404).json({ message: 'Blog not found' });
+                }
+
+                res.send(blog);
+            } catch (error) {
+                console.error('Error fetching blog details:', error);
+                res.status(500).json({ message: 'Internal Server Error' });
+            }
+        });
+
+
         // delete blog from database
         app.delete("/content/blogs/:id", async (req, res) => {
             const blogId = req.params.id;
