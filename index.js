@@ -309,6 +309,40 @@ async function run() {
             }
         });
 
+
+        // get all users and also filter by status
+        app.get('/all-users', async (req, res) => {
+            try {
+                const { status, page = 1, limit = 10 } = req.query;
+                const query = {};
+
+                if (status === 'active' || status === 'blocked') {
+                    query.status = status;
+                }
+
+                const skip = (parseInt(page) - 1) * parseInt(limit);
+                const users = await usersCollection
+                    .find(query)
+                    .skip(skip)
+                    .limit(parseInt(limit))
+                    .toArray();
+
+                const total = await usersCollection.countDocuments(query);
+
+                res.send({
+                    success: true,
+                    data: users,
+                    total
+                });
+            } catch (error) {
+                console.error('Error fetching users:', error);
+                res.status(500).send({
+                    success: false,
+                    message: 'Internal server error'
+                });
+            }
+        });
+
         // data count api for admin dashborad
         // Count all donors
         app.get('/users/count/donor', async (req, res) => {
