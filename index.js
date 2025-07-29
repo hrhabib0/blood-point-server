@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
+const admin = require("firebase-admin");
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -11,6 +12,15 @@ app.use(cors());
 app.use(express.json());
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.hzwvase.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
+// firebase admin
+
+const decoded = Buffer.from(process.env.Firebase_Service_key, 'base64').toString('utf-8');
+const serviceAccount = JSON.parse(decoded);
+
+
+admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount),
+});
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
 const client = new MongoClient(uri, {
@@ -34,11 +44,30 @@ async function run() {
 
 
 
+        // custom middlewar
+        const verifyFBToken = async (req, res, next) => {
+            const authorization = req.headers.authorization
+            if (!authorization || !authorization.startsWith('Bearer ')) {
+                return res.status(401).send({ success: false, message: 'Unauthorized' });
+            }
+            const token = authorization.split(' ')[1];
+            try {
+                // verify token
+                const decodedUser = await admin.auth().verifyIdToken(token)
+                req.user = decodedUser; // attach to request
+                next();
+
+            } catch (error) {
+                return res.status(403).send({ success: false, message: 'Forbidden', error: error.message });
+            }
+        }
+
+
+
         // ✅ POST API to add user
         app.post('/users', async (req, res) => {
             try {
                 const userData = req.body;
-
                 const result = await usersCollection.insertOne(userData);
                 res.status(201).send({
                     success: true,
@@ -55,7 +84,7 @@ async function run() {
         });
 
         // ✅ GET API to get a user by email
-        app.get('/users', async (req, res) => {
+        app.get('/users', verifyFBToken, async (req, res) => {
             try {
                 const email = req.query.email;
                 if (!email) {
@@ -89,7 +118,6 @@ async function run() {
             try {
                 const email = req.query.email;
                 const updatedData = req.body;
-
                 if (!email) {
                     return res.status(400).send({
                         success: false,
@@ -115,7 +143,6 @@ async function run() {
                     });
                 }
                 res.send(result)
-
             } catch (error) {
                 console.error('Error updating user:', error);
                 res.status(500).send({
@@ -132,7 +159,6 @@ async function run() {
             try {
                 const { title, thumbnail, content, status, createdAt } = req.body;
 
-                console.log(req.body)
                 if (!title || !thumbnail || !content || !status || !createdAt) {
                     return res.status(400).json({ error: "Missing blog fields" });
                 }
@@ -162,7 +188,6 @@ async function run() {
         app.get('/content/blogs', async (req, res) => {
             try {
                 const { status } = req.query;
-                console.log('status', status)
 
                 const query = {};
                 if (status && status !== 'all') {
@@ -170,7 +195,6 @@ async function run() {
                 }
 
                 const blogs = await blogsCollection.find(query).toArray();
-
                 res.send(blogs);
             } catch (error) {
                 console.error('Error fetching blogs:', error);
@@ -258,10 +282,9 @@ async function run() {
         });
 
         // get donation requests data
-        app.get('/donation-requests', async (req, res) => {
+        app.get('/donation-requests', verifyFBToken, async (req, res) => {
             try {
                 const { email, limit, sortBy = 'createdAt', sortOrder = 'desc' } = req.query;
-                console.log('req query', req.query.email)
                 const query = {};
                 if (email) {
                     query.requesterEmail = email;
@@ -313,7 +336,6 @@ async function run() {
         app.delete('/donation-requests/:id', async (req, res) => {
             try {
                 const id = req.params.id;
-                console.log(id)
                 const query = { _id: new ObjectId(id) }
                 const result = await donationRequestsCollection.deleteOne(query);
 
@@ -321,7 +343,6 @@ async function run() {
                     return res.status(404).json({ message: 'Donation request not found' });
                 }
 
-                // res.send({ deletedCount: result.deletedCount });
                 res.send(result)
             } catch (error) {
                 console.error('Error deleting donation request:', error);
@@ -361,7 +382,6 @@ async function run() {
                 res.status(500).send({ success: false, message: "Failed to update donation status." });
             }
         });
-
 
 
 
@@ -446,7 +466,7 @@ async function run() {
 
 
         // get all users and also filter by status
-        app.get('/all-users', async (req, res) => {
+        app.get('/all-users', verifyFBToken, async (req, res) => {
             try {
                 const { status, page = 1, limit = 10 } = req.query;
                 const query = {};
@@ -532,8 +552,8 @@ async function run() {
         // GET total count of donation requests
         app.get("/count-donation-requests", async (req, res) => {
             try {
-                const count = await donationRequestsCollection.countDocuments(); // Or estimatedDocumentCount()
-                res.send({ count }); // ✅ Send count inside an object
+                const count = await donationRequestsCollection.countDocuments(); 
+                res.send({ count });
             } catch (err) {
                 console.error("Error fetching donation request count:", err);
                 res.status(500).send({ message: "Internal server error" });
