@@ -305,6 +305,27 @@ async function run() {
                 res.status(500).send({ message: 'Internal Server Error' });
             }
         });
+        // pending request
+        app.get('/all-donation-requests', async (req, res) => {
+            try {
+                const status = req.query.status;
+                const query = {};
+
+                if (status) {
+                    query.status = status; // e.g., "pending", "inprogress", "done", "canceled"
+                }
+
+                const donationRequests = await donationRequestsCollection
+                    .find(query)
+                    .sort({ createdAt: -1 })
+                    .toArray();
+
+                res.send(donationRequests);
+            } catch (error) {
+                console.error("Error fetching donation requests:", error);
+                res.status(500).send({ message: "Internal Server Error" });
+            }
+        });
 
         // GET single donation request by ID
         app.get('/donation-requests/:id', async (req, res) => {
@@ -330,7 +351,6 @@ async function run() {
 
 
         // delete donation request
-        // const { ObjectId } = require('mongodb');
 
         app.delete('/donation-requests/:id', async (req, res) => {
             try {
@@ -551,7 +571,7 @@ async function run() {
         // GET total count of donation requests
         app.get("/count-donation-requests", async (req, res) => {
             try {
-                const count = await donationRequestsCollection.countDocuments(); 
+                const count = await donationRequestsCollection.countDocuments();
                 res.send({ count });
             } catch (err) {
                 console.error("Error fetching donation request count:", err);
