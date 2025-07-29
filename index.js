@@ -127,6 +127,37 @@ async function run() {
 
 
         // Blogs related api
+        // post blogs and save to database
+        app.post("/content/blogs", async (req, res) => {
+            try {
+                const { title, thumbnail, content, status, createdAt } = req.body;
+
+                console.log(req.body)
+                if (!title || !thumbnail || !content || !status || !createdAt) {
+                    return res.status(400).json({ error: "Missing blog fields" });
+                }
+
+                const newBlog = {
+                    title,
+                    thumbnail,
+                    content,
+                    status: "draft", // default status
+                    createdAt: new Date(),
+                };
+
+                const result = await blogsCollection.insertOne(newBlog);
+
+                res.status(201).json({
+                    success: true,
+                    insertedId: result.insertedId,
+                    result
+                });
+            } catch (err) {
+                console.error("Error creating blog:", err);
+                res.status(500).json({ error: "Failed to create blog" });
+            }
+        });
+
         // get blogs api
         app.get('/content/blogs', async (req, res) => {
             try {
@@ -146,6 +177,24 @@ async function run() {
             } catch (error) {
                 console.error('Error fetching blogs:', error);
                 res.status(500).send({ message: 'Internal Server Error' });
+            }
+        });
+
+        // delete blog from database
+        app.delete("/content/blogs/:id", async (req, res) => {
+            const blogId = req.params.id;
+
+            try {
+                const result = await blogsCollection.deleteOne({ _id: new ObjectId(blogId) });
+
+                if (result.deletedCount === 1) {
+                    res.status(200).send({ success: true, message: "Blog deleted successfully" });
+                } else {
+                    res.status(404).send({ success: false, message: "Blog not found" });
+                }
+            } catch (error) {
+                console.error("Error deleting blog:", error);
+                res.status(500).send({ success: false, message: "Internal server error" });
             }
         });
 
