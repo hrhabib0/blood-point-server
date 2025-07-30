@@ -407,6 +407,32 @@ async function run() {
             }
         });
 
+        // update donation request form
+        app.patch('/donation-requests/:id', async (req, res) => {
+            try {
+                const id = req.params.id;
+                const updatedData = { ...req.body };
+
+                // Remove _id if it exists in the update payload
+                delete updatedData._id;
+
+                const result = await donationRequestsCollection.updateOne(
+                    { _id: new ObjectId(id) },
+                    { $set: updatedData }
+                );
+
+                if (result.modifiedCount > 0) {
+                    res.send({ success: true, message: 'Donation request updated successfully',result });
+                } else {
+                    res.status(404).send({ success: false, message: 'No matching donation request found' });
+                }
+            } catch (error) {
+                console.error('Error updating donation request:', error);
+                res.status(500).send({ success: false, message: 'Internal server error' });
+            }
+        });
+
+
         // update donation status and add donor info
         // PATCH /donation-requests/status/:id
         app.patch("/donation-requests/status/:id", async (req, res) => {
