@@ -156,20 +156,19 @@ async function run() {
         // post blogs and save to database
         app.post("/content/blogs", async (req, res) => {
             try {
-                const { title, thumbnail, content, status, createdAt } = req.body;
+                const { title, thumbnailUrl, content } = req.body;
+                console.log(req.body)
 
-                if (!title || !thumbnail || !content || !status || !createdAt) {
+                if (!title || !thumbnailUrl || !content) {
                     return res.status(400).json({ error: "Missing blog fields" });
                 }
-
                 const newBlog = {
                     title,
-                    thumbnail,
+                    thumbnailUrl,
                     content,
                     status: "draft", // default status
                     createdAt: new Date(),
                 };
-
                 const result = await blogsCollection.insertOne(newBlog);
 
                 res.status(201).json({
